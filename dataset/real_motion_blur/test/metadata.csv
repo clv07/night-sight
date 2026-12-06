@@ -1,0 +1,2 @@
+image_id,sharp_path,blurred_path,blur_length,blur_angle
+scene_001,dataset/real_motion_blur/test/sharp/scene_001.jpg,dataset/real_motion_blur/test/blurred/scene_001.jpg,,

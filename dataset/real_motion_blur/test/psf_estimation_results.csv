@@ -1,0 +1,3 @@
+image_id,split,blurred_path,restored_path,estimated_length,estimated_angle,spectral_score,lambda_reg,runtime_ms,true_length,true_angle,length_error,angle_error
+scene_001,test,dataset\real_motion_blur\test\blurred\scene_001.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\wiener_estimated_psf\scene_001.jpg,17,71.667,62.78484,0.01,605.429,,,,
+scene_002,test,dataset\real_motion_blur\test\blurred\scene_002.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\wiener_estimated_psf\scene_002.jpg,21,0.0,14.15422,0.01,10638.487,,,,
