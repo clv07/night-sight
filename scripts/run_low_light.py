@@ -1,16 +1,20 @@
 """Run low-light methods A-E over a split and save the enhanced images.
 
 Run from the project root:
+    python scripts/run_low_light.py --split test                     # tuned values from configs/
     python scripts/run_low_light.py --split dev --datasets lol --methods B C --preview 4
     python scripts/run_low_light.py --split dev --methods C E --gamma-range 0.3 1.0 --gain-cap 3
-    python scripts/run_low_light.py --split test --gamma-range <LOW> <HIGH> --gain-cap <G>   # dev-chosen values
+    python scripts/run_low_light.py --split dev --no-tuned           # code defaults only
+
+Parameters come from configs/low_light_tuned.json if it exists, otherwise from the defaults in
+src/low_light/methods.py and src/low_light/zero_dce.py. Command-line flags override either source.
 
 Reads the split lists in data/splits/ (dataset/make_splits.py) and weights/zero_dce/Epoch99.pth.
 Writes results/low_light/<A_original|B_clahe|...>/lol/<name>.png (lossless, for PSNR/SSIM) and
 .../exdark/<Class>/<stem>.jpg (JPEG q95 for every method, A included), records the parameters used
 in results/low_light/params_<split>.json for scripts/evaluate.py, and optional preview sheets.
 --split is required (no default), so a dev run never overwrites test outputs by accident.
-Tune parameters with --split dev only, then pass the chosen values unchanged for --split test.
+Tune parameters with --split dev only, then save the chosen values in configs/low_light_tuned.json.
 Runtime is measured by scripts/evaluate.py --only runtime, not here.
 """
 
@@ -27,8 +31,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from evaluation.metrics import read_image  # noqa: E402
 from low_light.methods import (  # noqa: E402
-    GAIN_CAP, GAMMA_RANGE, GAMMA_TARGET, JPEG_QUALITY, MAX_SIDE, METHOD_DIRS, METHOD_PARAMS, OUTPUT_ROOT,
-    Method, build_methods, output_path, read_split, save_params,
+    JPEG_QUALITY, METHOD_DIRS, METHOD_PARAMS, OUTPUT_ROOT, TUNED_PARAMS_PATH, Method, build_methods,
+    load_settings, output_path, read_split, save_params,
 )
 
 DATASETS = ("lol", "exdark")
@@ -101,20 +105,34 @@ def main() -> None:
     parser.add_argument("--datasets", nargs="+", default=list(DATASETS), choices=DATASETS)
     parser.add_argument("--split", required=True, choices=("dev", "test"))
     parser.add_argument("--methods", nargs="+", default=list(METHOD_DIRS), choices=list(METHOD_DIRS))
-    parser.add_argument("--gamma-target", type=float, default=GAMMA_TARGET,
-                        help="C: median L is mapped to this value")
-    parser.add_argument("--gamma-range", type=float, nargs=2, default=GAMMA_RANGE, metavar=("LOW", "HIGH"),
+    # Parameter flags default to None so only values typed on the command line override the
+    # tuned file (or the code defaults).
+    parser.add_argument("--gamma-target", type=float, help="C: median L is mapped to this value")
+    parser.add_argument("--gamma-range", type=float, nargs=2, metavar=("LOW", "HIGH"),
                         help="C: bounds on gamma, 0 < LOW <= HIGH <= 1")
-    parser.add_argument("--gain-cap", type=float, default=GAIN_CAP, help="E: per-pixel luminance gain cap G_max")
-    parser.add_argument("--max-side", type=int, default=MAX_SIDE,
-                        help="D/E: longest side for Zero-DCE curve estimation")
+    parser.add_argument("--gain-cap", type=float, help="E: per-pixel luminance gain cap G_max")
+    parser.add_argument("--max-side", type=int, help="D/E: longest side for Zero-DCE curve estimation")
+    tuned = parser.add_mutually_exclusive_group()
+    tuned.add_argument("--params", type=Path, metavar="JSON",
+                       help=f"Tuned parameter file (default: {TUNED_PARAMS_PATH.relative_to(PROJECT_ROOT)} if it exists)")
+    tuned.add_argument("--no-tuned", action="store_true", help="Ignore the tuned file and use the code defaults")
     parser.add_argument("--preview", type=int, default=0, metavar="N", help="Write an N-row comparison sheet")
     args = parser.parse_args()
     if args.preview < 0:
         parser.error("--preview must be >= 0")
 
-    settings = {"gamma_target": args.gamma_target, "gamma_range": tuple(args.gamma_range),
-                "gain_cap": args.gain_cap, "max_side": args.max_side}
+    if args.params is not None and not args.params.is_file():
+        parser.error(f"--params file not found: {args.params}")
+    try:
+        settings, source = load_settings(None if args.no_tuned else (args.params or TUNED_PARAMS_PATH))
+    except ValueError as e:
+        parser.error(str(e))
+    overrides = {"gamma_target": args.gamma_target, "gain_cap": args.gain_cap, "max_side": args.max_side,
+                 "gamma_range": tuple(args.gamma_range) if args.gamma_range else None}
+    overrides = {k: v for k, v in overrides.items() if v is not None}
+    settings.update(overrides)
+    print(f"Parameters from {source}" + (f", overridden by flags: {sorted(overrides)}" if overrides else "")
+          + f": {settings}")
     try:
         methods = build_methods(args.methods, **settings)
     except ValueError as e:

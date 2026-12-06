@@ -12,8 +12,9 @@ Import example (with src/ on sys.path):
 Every method maps a uint8 BGR image to a uint8 BGR image of the same shape. B and C work on L only,
 so the a/b chroma channels (hue) are untouched; because a/b stay fixed while L rises, brightened
 regions look desaturated (chroma is not scaled with lightness). Tune GAMMA_RANGE, GAMMA_TARGET,
-GAIN_CAP, and MAX_SIDE on the dev split only (scripts/run_low_light.py flags), then hold them fixed
-for test.
+GAIN_CAP, and MAX_SIDE on the dev split only (scripts/run_low_light.py flags), then save the chosen
+values in configs/low_light_tuned.json; load_settings() reads that file and falls back to the
+defaults below when it does not exist.
 """
 
 from __future__ import annotations
@@ -50,6 +51,11 @@ METHOD_PARAMS = {"A": (), "B": (), "C": ("gamma_target", "gamma_range"), "D": ("
                  "E": ("gain_cap", "max_side")}
 
 Method = Callable[[np.ndarray], np.ndarray]
+
+# Dev-tuned values (tracked in git). Used when the file exists, otherwise the defaults above.
+TUNED_PARAMS_PATH = PROJECT_ROOT / "configs" / "low_light_tuned.json"
+DEFAULT_SETTINGS = {"gamma_target": GAMMA_TARGET, "gamma_range": GAMMA_RANGE, "gain_cap": GAIN_CAP,
+                    "max_side": MAX_SIDE}
 
 
 def _check_bgr(image: np.ndarray) -> None:
@@ -161,6 +167,29 @@ def build_methods(
         table["D"] = zdce.enhance
         table["E"] = lambda image: cap_gain(image, zdce.enhance(image), gain_cap)
     return {k: table[k] for k in keys}
+
+
+def load_settings(path: Path | None = TUNED_PARAMS_PATH) -> tuple[dict, str]:
+    """Return (build_methods() settings, source description).
+
+    Starts from DEFAULT_SETTINGS and applies the "params" of the tuned JSON file at `path` if it
+    exists. path=None, or a missing file, gives the code defaults.
+    """
+    settings = dict(DEFAULT_SETTINGS)
+    if path is None or not Path(path).is_file():
+        return settings, "code defaults"
+    path = Path(path)
+    params = json.loads(path.read_text(encoding="utf-8")).get("params", {})
+    unknown = set(params) - set(settings)
+    if unknown:
+        raise ValueError(f"Unknown parameters {sorted(unknown)} in {path}; expected some of {list(settings)}")
+    for name, value in params.items():
+        settings[name] = tuple(float(v) for v in value) if name == "gamma_range" else type(settings[name])(value)
+    try:
+        source = str(path.resolve().relative_to(PROJECT_ROOT))
+    except ValueError:
+        source = str(path)
+    return settings, source
 
 
 def output_path(key: str, dataset: str, src: Path, root: Path = OUTPUT_ROOT) -> Path:

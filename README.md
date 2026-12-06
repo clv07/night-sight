@@ -84,6 +84,13 @@ python scripts/run_low_light.py --split dev --methods C E --gamma-range 0.3 1.0 
 python scripts/evaluate.py --split dev --methods C E
 ```
 
+Own photos (visual comparison only) use the frozen values in `results/low_light/params_test.json` and write full-resolution PNGs to `results/low_light/photos/<stem>/` plus a labelled side-by-side strip `results/low_light/photos/<stem>_compare.jpg`:
+
+```bash
+python scripts/enhance_photo.py data/image/pic1.jpg                 # all of A-E
+python scripts/enhance_photo.py data/image/*.jpg --methods A C E --height 600
+```
+
 ## Evaluation
 
 ```bash
@@ -98,22 +105,21 @@ python scripts/evaluate.py --split test
 - Runtime: every image is resized to 600×400 before timing, after 3 warm-up calls, with the parameters recorded by `run_low_light.py`.
 - Partial runs merge into `summary.json`; metadata is stored per section and method. A `summary.json` in the old pre-refactor format is replaced (with a warning), not merged into.
 
-## Results (test split, stale)
+## Results (test split)
 
-> Produced before the current spec (YOLO26n detector, mean-based gamma in C, smoothed gain cap in E). Re-run `run_low_light.py` and `evaluate.py` to refresh.
+Tuned on dev, then fixed for test: C `--gamma-range 0.35 1.0`, E `--gain-cap 3`.
 
-| Method | LOL PSNR ↑ | LOL SSIM ↑ | LOL noise σ ↓ | ExDark mAP@0.5 ↑ | ms/img* |
-|---|---:|---:|---:|---:|---:|
-| A Original | 8.19 | 0.198 | 1.25 | **0.645** | – |
-| B CLAHE | 9.65 | 0.378 | 2.74 | 0.643 | 4.5 |
-| C Gamma + CLAHE | **17.50** | **0.670** | 6.62 | 0.584 | 4.7 |
-| D Zero-DCE | 14.86 | 0.547 | 5.50 | 0.610 | 68.8 |
-| E Zero-DCE + cap | 13.20 | 0.522 | 3.78 | 0.635 | 70.2 |
+| Method | LOL PSNR ↑ | LOL SSIM ↑ | LOL noise σ ↓ | ExDark mAP@0.5 ↑ | Δ vs A (95% CI) | ms/img* |
+|---|---:|---:|---:|---:|---:|---:|
+| A Original | 8.19 | 0.198 | 1.25 | 0.599 | – | – |
+| B CLAHE | 9.65 | 0.378 | 2.74 | **0.608** | +0.008 [−0.009, +0.027] | 2.1 |
+| C Gamma + CLAHE | **15.90** | **0.656** | 5.62 | 0.566 | −0.033 [−0.061, −0.005] | 2.6 |
+| D Zero-DCE | 14.86 | 0.547 | 5.50 | 0.531 | −0.068 [−0.101, −0.034] | 29.6 |
+| E Zero-DCE + cap | 11.69 | 0.458 | 3.56 | 0.592 | −0.007 [−0.033, +0.017] | 36.4 |
 
-\*ExDark images, Apple M2 (MPS). Detector: COCO-pretrained YOLO26n, not fine-tuned.
+\*ExDark images resized to 600×400, Apple M2 (MPS). Detector: COCO-pretrained YOLOv8n, not fine-tuned.
 
-- Best image quality ≠ best detection: C leads PSNR/SSIM but has the lowest mAP.
-- No method beats the original for the pretrained detector; methods that amplify noise most (C, D) hurt most.
-- Capping Zero-DCE's gain (E) lowers noise and recovers most of the mAP lost by D.
+- Best image quality is not best detection: C leads PSNR/SSIM but significantly lowers mAP.
+- No method significantly improves detection. B and E are within noise of the original; C and D, which amplify noise most, significantly hurt it.
+- Capping Zero-DCE's gain (E) lowers noise and recovers almost all of the mAP lost by D (−0.068 → −0.007).
 - D matches the published Zero-DCE result on LOL (≈14.86 dB), validating the pipeline.
-- Gaps of ~0.01 mAP are within noise for 204 images; C and E parameters are not yet tuned on dev.

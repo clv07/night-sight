@@ -1,0 +1,10 @@
+{
+  "tuned_on": "dev",
+  "note": "Chosen on the dev split with scripts/evaluate.py --split dev, then held fixed for test. scripts/run_low_light.py loads this file automatically; delete it or pass --no-tuned to use the code defaults.",
+  "params": {
+    "gamma_target": 0.5,
+    "gamma_range": [0.35, 1.0],
+    "gain_cap": 3.0,
+    "max_side": 1200
+  }
+}
