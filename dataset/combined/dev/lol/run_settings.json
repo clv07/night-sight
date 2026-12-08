@@ -1,0 +1,42 @@
+{
+  "methods": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I"
+  ],
+  "names": {
+    "A": "input",
+    "B": "wiener",
+    "C": "clahe",
+    "D": "wiener_clahe",
+    "E": "clahe_wiener",
+    "F": "mprnet",
+    "G": "zero_dce",
+    "H": "mprnet_zero_dce",
+    "I": "zero_dce_mprnet"
+  },
+  "low_light_params": {
+    "gamma_target": 0.5,
+    "gamma_range": [
+      0.35,
+      1.0
+    ],
+    "gain_cap": 3.0,
+    "max_side": 1200
+  },
+  "wiener_psf": "estimated",
+  "wiener_lambda": 0.01,
+  "fft_size": 256,
+  "angle_step": 3.0,
+  "min_length": 3,
+  "max_length": 25,
+  "device": "auto",
+  "model_file": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\MPRNet.py",
+  "checkpoint": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\pretrained_models\\model_deblurring.pth"
+}

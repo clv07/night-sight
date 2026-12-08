@@ -1,0 +1,4 @@
+id,dataset,split,source_path,reference_path,label_path,input_path,length,angle,noise_std,seed
+our485__25_L11_A45,lol,dev,D:\Courses\ECE253\night-sight\data\LOL\our485\low\25.png,D:\Courses\ECE253\night-sight\data\LOL\our485\high\25.png,,D:\Courses\ECE253\night-sight\dataset\combined\dev\lol\input\our485__25_L11_A45.png,11,45.0,2.0,16144982455889607460
+our485__35_L11_A45,lol,dev,D:\Courses\ECE253\night-sight\data\LOL\our485\low\35.png,D:\Courses\ECE253\night-sight\data\LOL\our485\high\35.png,,D:\Courses\ECE253\night-sight\dataset\combined\dev\lol\input\our485__35_L11_A45.png,11,45.0,2.0,14472257260797773535
+our485__45_L11_A45,lol,dev,D:\Courses\ECE253\night-sight\data\LOL\our485\low\45.png,D:\Courses\ECE253\night-sight\data\LOL\our485\high\45.png,,D:\Courses\ECE253\night-sight\dataset\combined\dev\lol\input\our485__45_L11_A45.png,11,45.0,2.0,16490370506616888859
