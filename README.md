@@ -68,9 +68,9 @@ curl -L -o weights/yolo/yolov8n.pt https://github.com/ultralytics/assets/release
 | D | Zero-DCE | Pretrained `Epoch99.pth` ([repo](https://github.com/Li-Chongyi/Zero-DCE)), output as is | `python scripts/run_low_light.py --split dev --methods D` |
 | E | Zero-DCE + gain cap | D with per-pixel gain G = Y_out / (Y_in + 1e-4) capped at G_max = 4; RGB rescaled by the same ratio | `python scripts/run_low_light.py --split dev --methods E` |
 
-`--split dev|test` is required (there is no default, so a tuning run cannot overwrite test outputs). Omit `--methods` to run all. Outputs go to `results/low_light/<method>/{lol,exdark}/` (LOL lossless PNG, ExDark JPEG q95), and the parameters used are recorded in `results/low_light/params_<split>.json` before any image is written. Options: `--datasets lol`, `--preview 4` (side-by-side sheet; rows spread across the split, so ExDark rows span classes).
+`--split dev|test` is required (there is no default, so a tuning run cannot overwrite test outputs). Omit `--methods` to run all. Outputs go to `results/low_light/<method>/{lol,exdark}/` (LOL lossless PNG, ExDark JPEG q95; our own photos, `--datasets real`, go to `.../real/`, see [Own photos](#own-photos)), and the parameters used are recorded in `results/low_light/params_<split>.json` before any image is written. Options: `--datasets lol`, `--preview 4` (side-by-side sheet; rows spread across the split, so ExDark rows span classes).
 
-Tunable parameters (defaults in `src/low_light/methods.py` and `src/low_light/zero_dce.py`). Tune them on `--split dev` only, then pass the same values for `--split test`:
+Tunable parameters (defaults in `src/low_light/methods.py` and `src/low_light/zero_dce.py`). Tune them on `--split dev` only, then save the chosen values in `configs/low_light_tuned.json`. `run_low_light.py` loads that file automatically when it exists (and prints which values it used); flags override it, and `--no-tuned` uses the code defaults below:
 
 | Flag | Method | Default |
 |---|---|---|
@@ -84,12 +84,23 @@ python scripts/run_low_light.py --split dev --methods C E --gamma-range 0.3 1.0 
 python scripts/evaluate.py --split dev --methods C E
 ```
 
-Own photos (visual comparison only) use the frozen values in `results/low_light/params_test.json` and write full-resolution PNGs to `results/low_light/photos/<stem>/` plus a labelled side-by-side strip `results/low_light/photos/<stem>_compare.jpg`:
+## Own photos
+
+`dataset/real_low_light/` holds our night photos: `dark/scene_XX.jpg` (underexposed) and `reference/scene_XX.jpg` (a normal-exposure shot taken handheld a few seconds apart) for 15 scenes (`scene_01` to `scene_15`, in capture order). `metadata.csv` lists each scene's source file, exposure, ISO and EV bias. Photos were converted from HEIC to sRGB JPEG (q95, full 3024×4032 resolution, rotation applied, EXIF and GPS removed).
+
+They are a test-only dataset named `real` (never used for tuning), so they run with the same two scripts as LOL and ExDark, but only when asked for:
 
 ```bash
-python scripts/enhance_photo.py data/image/pic1.jpg                 # all of A-E
-python scripts/enhance_photo.py data/image/*.jpg --methods A C E --height 600
+python scripts/run_low_light.py --split test --datasets real   # A-E with the tuned values
+python scripts/evaluate.py --split test --datasets real        # quality + detection agreement
 ```
+
+`run_low_light.py` writes `results/low_light/<method>/real/scene_XX.jpg` (JPEG q95) and, per scene, a strip with the reference followed by A-E in `results/low_light/real_compare/scene_XX.jpg`. `evaluate.py` adds the results to `results/evaluation/test/` (`real_quality.csv`, `real_alignment.csv`, `real_detection.csv`, and two "Own photos" tables in `summary.md`) without touching the LOL/ExDark numbers.
+
+The two shots of a scene are not pixel-aligned, so each reference is warped onto its dark photo (SIFT + RANSAC homography, `src/evaluation/alignment.py`), and scenes with a weak fit are left out of the referenced metrics. These metrics are approximate:
+
+- **Quality:** PSNR/SSIM on the overlap with the aligned reference, plus brightness, entropy and noise σ, all at 1008 px on the longer side.
+- **Detection agreement:** YOLOv8n boxes on the aligned reference with confidence ≥ 0.5 are pseudo ground truth; each method gets mAP@0.5 against them with the same detector settings and paired bootstrap as ExDark. This measures agreement with what the detector finds in the normal-exposure shot, not accuracy against human labels. The photos contain few objects, so expect little difference between methods.
 
 ## Evaluation
 
@@ -98,7 +109,7 @@ python scripts/evaluate.py --split dev    # -> results/evaluation/dev/summary.md
 python scripts/evaluate.py --split test
 ```
 
-`--split` is required. Options: `--methods D E`, `--datasets lol exdark`, `--only quality detection runtime`, `--runtime-images 10`, `--weights`. Detection needs `exdark` in `--datasets` and is skipped otherwise.
+`--split` is required. Options: `--methods D E`, `--datasets lol exdark` (default; add `real` for our own photos, test split only), `--only quality detection runtime`, `--runtime-images 10`, `--weights`. Detection needs `exdark` or `real` in `--datasets`; runtime uses LOL and ExDark only.
 
 - Detection: frozen COCO-pretrained YOLOv8n (`weights/yolo/yolov8n.pt`, downloaded on first use), `imgsz=640`, `conf=0.001`, `iou=0.7` (ultralytics' mAP-standard values); settings and weights SHA-256 are recorded in `summary.json`.
 - mAP@0.5 uncertainty: percentile 95% bootstrap over images (2000 resamples, seed 253). All methods share one resample set, so the difference from A (`delta_vs_A`) has a paired CI. Per-image YOLO matches are kept in `results/evaluation/<split>/detection/<method>/per_image_stats.npz`, so `--methods E` alone still reports E − A.

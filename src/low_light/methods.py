@@ -19,6 +19,7 @@ defaults below when it does not exist.
 
 from __future__ import annotations
 
+import csv
 import json
 from collections.abc import Callable, Iterable
 from functools import partial
@@ -32,6 +33,8 @@ from evaluation.metrics import PROJECT_ROOT
 from .zero_dce import MAX_SIDE, ZeroDCE
 
 SPLITS_DIR = PROJECT_ROOT / "data" / "splits"
+# Our own night photos: dark/ and reference/ (normal exposure), listed in metadata.csv. Test only.
+REAL_DIR = PROJECT_ROOT / "dataset" / "real_low_light"
 OUTPUT_ROOT = PROJECT_ROOT / "results" / "low_light"
 JPEG_QUALITY = 95  # ExDark outputs; LOL outputs are lossless PNG
 
@@ -195,23 +198,51 @@ def load_settings(path: Path | None = TUNED_PARAMS_PATH) -> tuple[dict, str]:
 def output_path(key: str, dataset: str, src: Path, root: Path = OUTPUT_ROOT) -> Path:
     """Return where method `key` saves its result for source image `src`.
 
-    LOL -> lossless PNG (needed for PSNR/SSIM); ExDark -> JPEG q95 for every method, A included,
-    so all methods see the same compression.
+    LOL -> lossless PNG (needed for PSNR/SSIM); ExDark and our own photos ("real") -> JPEG q95 for
+    every method, A included, so all methods see the same compression.
     """
     if dataset == "lol":
         return root / METHOD_DIRS[key] / "lol" / f"{src.stem}.png"
     if dataset == "exdark":
         return root / METHOD_DIRS[key] / "exdark" / src.parent.name / f"{src.stem}.jpg"
-    raise ValueError(f"Unknown dataset {dataset!r}; expected 'lol' or 'exdark'")
+    if dataset == "real":
+        return root / METHOD_DIRS[key] / "real" / f"{src.stem}.jpg"
+    raise ValueError(f"Unknown dataset {dataset!r}; expected 'lol', 'exdark' or 'real'")
 
 
 def read_split(dataset: str, split: str) -> list[Path]:
-    """Return the absolute source-image paths listed in data/splits/<dataset>_<split>.txt."""
+    """Return the absolute source-image paths listed in data/splits/<dataset>_<split>.txt.
+
+    Our own photos ("real") have no split file: they are test-only and listed in REAL_DIR/metadata.csv.
+    """
+    if dataset == "real":
+        return read_real_photos(split)
     path = SPLITS_DIR / f"{dataset}_{split}.txt"
     if not path.is_file():
         raise FileNotFoundError(f"Missing {path}; run python dataset/make_splits.py first")
     # One path per line: split on newlines, not whitespace, so paths may contain spaces.
     return [PROJECT_ROOT / line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def read_real_photos(split: str) -> list[Path]:
+    """Return the dark photos listed in dataset/real_low_light/metadata.csv (test split only)."""
+    if split != "test":
+        raise ValueError("Our own photos are test-only (never used for tuning); use --split test")
+    path = REAL_DIR / "metadata.csv"
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing {path}")
+    with path.open(newline="", encoding="utf-8") as f:
+        srcs = [PROJECT_ROOT / row["dark_path"] for row in csv.DictReader(f)]
+    missing = [s for s in srcs if not s.is_file()]
+    if missing:
+        raise FileNotFoundError(f"{len(missing)} photos listed in {path} are missing (e.g. {missing[0]})")
+    return srcs
+
+
+def real_reference(src: Path) -> Path | None:
+    """Return the normal-exposure reference for dark photo `src` (reference/<same name>), if any."""
+    ref = src.parents[1] / "reference" / src.name
+    return ref if ref.is_file() else None
 
 
 def save_params(split: str, dataset: str, params: dict[str, dict]) -> Path:

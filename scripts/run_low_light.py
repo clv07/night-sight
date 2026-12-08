@@ -5,11 +5,15 @@ Run from the project root:
     python scripts/run_low_light.py --split dev --datasets lol --methods B C --preview 4
     python scripts/run_low_light.py --split dev --methods C E --gamma-range 0.3 1.0 --gain-cap 3
     python scripts/run_low_light.py --split dev --no-tuned           # code defaults only
+    python scripts/run_low_light.py --split test --datasets real     # our own night photos
 
 Parameters come from configs/low_light_tuned.json if it exists, otherwise from the defaults in
 src/low_light/methods.py and src/low_light/zero_dce.py. Command-line flags override either source.
 
 Reads the split lists in data/splits/ (dataset/make_splits.py) and weights/zero_dce/Epoch99.pth.
+--datasets real reads our own photos from dataset/real_low_light/metadata.csv (test split only),
+writes .../real/<scene>.jpg (JPEG q95) and, per scene, a labelled strip with the normal-exposure
+reference followed by the requested methods in results/low_light/real_compare/<scene>.jpg.
 Writes results/low_light/<A_original|B_clahe|...>/lol/<name>.png (lossless, for PSNR/SSIM) and
 .../exdark/<Class>/<stem>.jpg (JPEG q95 for every method, A included), records the parameters used
 in results/low_light/params_<split>.json for scripts/evaluate.py, and optional preview sheets.
@@ -32,10 +36,12 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from evaluation.metrics import read_image  # noqa: E402
 from low_light.methods import (  # noqa: E402
     JPEG_QUALITY, METHOD_DIRS, METHOD_PARAMS, OUTPUT_ROOT, TUNED_PARAMS_PATH, Method, build_methods,
-    load_settings, output_path, read_split, save_params,
+    load_settings, output_path, read_split, real_reference, save_params,
 )
 
-DATASETS = ("lol", "exdark")
+DATASETS = ("lol", "exdark", "real")
+DEFAULT_DATASETS = ("lol", "exdark")  # our own photos ("real") run only when asked for
+REAL_COMPARE_DIR = OUTPUT_ROOT / "real_compare"
 
 
 def save_image(path: Path, image: np.ndarray) -> None:
@@ -75,6 +81,18 @@ def preview_sheet(outputs: dict[str, list[Path]], dest: Path, n: int, cell_h: in
     print(f"Saved: {dest}")
 
 
+def label_strip(images: list[np.ndarray], labels: list[str], height: int = 600) -> np.ndarray:
+    """One labelled row of uint8 BGR images, each resized to `height` px tall."""
+    cells = []
+    for image, text in zip(images, labels):
+        h, w = image.shape[:2]
+        cell = cv2.resize(image, (round(w * height / h), height), interpolation=cv2.INTER_AREA)
+        for color, thickness in (((0, 0, 0), 4), ((255, 255, 255), 2)):
+            cv2.putText(cell, text, (12, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, thickness)
+        cells.append(cell)
+    return np.hstack(cells)
+
+
 def process_dataset(dataset: str, split: str, methods: dict[str, Method], settings: dict, preview: int) -> None:
     """Enhance every image of one dataset split with each method, save outputs, record parameters."""
     srcs = read_split(dataset, split)
@@ -89,10 +107,17 @@ def process_dataset(dataset: str, split: str, methods: dict[str, Method], settin
     outputs: dict[str, list[Path]] = {k: [] for k in methods}
     for i, src in enumerate(srcs, 1):
         image = read_image(src)
+        enhanced = {}
         for key, fn in methods.items():
             dest = output_path(key, dataset, src)
-            save_image(dest, fn(image))
+            enhanced[key] = fn(image)
+            save_image(dest, enhanced[key])
             outputs[key].append(dest)
+        if dataset == "real":
+            ref = real_reference(src)
+            row = ([read_image(ref)] if ref else []) + list(enhanced.values())
+            labels = (["reference"] if ref else []) + [METHOD_DIRS[k] for k in enhanced]
+            save_image(REAL_COMPARE_DIR / f"{src.stem}.jpg", label_strip(row, labels))
         if i % 25 == 0 or i == len(srcs):
             print(f"{dataset} {split}: {i}/{len(srcs)} images")
     if preview:
@@ -102,7 +127,8 @@ def process_dataset(dataset: str, split: str, methods: dict[str, Method], settin
 def main() -> None:
     """Parse arguments, build the requested methods once, and process each dataset."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--datasets", nargs="+", default=list(DATASETS), choices=DATASETS)
+    parser.add_argument("--datasets", nargs="+", default=list(DEFAULT_DATASETS), choices=DATASETS,
+                        help="Default: lol exdark. 'real' (our own photos) needs --split test")
     parser.add_argument("--split", required=True, choices=("dev", "test"))
     parser.add_argument("--methods", nargs="+", default=list(METHOD_DIRS), choices=list(METHOD_DIRS))
     # Parameter flags default to None so only values typed on the command line override the
@@ -120,6 +146,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.preview < 0:
         parser.error("--preview must be >= 0")
+    if "real" in args.datasets and args.split != "test":
+        parser.error("--datasets real is test-only (our photos are never used for tuning); use --split test")
 
     if args.params is not None and not args.params.is_file():
         parser.error(f"--params file not found: {args.params}")
