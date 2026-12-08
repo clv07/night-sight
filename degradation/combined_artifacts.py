@@ -126,3 +126,9 @@ def main() -> None:
     if any(l < 3 or l % 2 == 0 for l in args.lengths):
         parser.error("--lengths must be odd >=3")
     if args.noise_std < 0 or (args.limit is not None and args.limit < 1):
+        parser.error("--noise-std must be >=0 and --limit must be >=1")
+    generate(args)
+
+
+if __name__ == "__main__":
+    main()
