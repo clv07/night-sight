@@ -1,0 +1,16 @@
+image_id,split,blur_length,blur_angle,device,tile_size,overlap,runtime_ms,status,blurred_path,restored_path
+001,test,,,cuda,256,32,4028.813,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\001.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\001.jpg
+002,test,,,cuda,256,32,35895.337,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\002.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\002.jpg
+003,test,,,cuda,256,32,74860.357,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\003.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\003.jpg
+004,test,,,cuda,256,32,73980.417,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\004.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\004.jpg
+005,test,,,cuda,256,32,74319.583,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\005.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\005.jpg
+006,test,,,cuda,256,32,74233.902,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\006.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\006.jpg
+007,test,,,cuda,256,32,75853.668,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\007.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\007.jpg
+008,test,,,cuda,256,32,74204.199,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\008.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\008.jpg
+009,test,,,cuda,256,32,75550.723,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\009.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\009.jpg
+010,test,,,cuda,256,32,75511.611,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\010.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\010.jpg
+011,test,,,cuda,256,32,73985.605,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\011.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\011.jpg
+012,test,,,cuda,256,32,74703.571,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\012.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\012.jpg
+013,test,,,cuda,256,32,74935.632,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\013.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\013.jpg
+014,test,,,cuda,256,32,74814.969,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\014.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\014.jpg
+015,test,,,cuda,256,32,75180.958,ok,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\blurred\015.jpg,D:\Courses\ECE253\night-sight\dataset\real_motion_blur\test\mprnet\015.jpg

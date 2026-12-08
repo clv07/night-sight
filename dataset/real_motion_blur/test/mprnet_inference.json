@@ -1,0 +1,7 @@
+{
+  "tile_size": 256,
+  "overlap": 32,
+  "model_file": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\MPRNet.py",
+  "checkpoint": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\pretrained_models\\model_deblurring.pth",
+  "method": "core-with-overlapping-context"
+}
