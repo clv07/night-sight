@@ -94,3 +94,35 @@ def generate(args: argparse.Namespace) -> None:
                                             args.noise_std, np.random.default_rng(random_seed))
                     if not cv2.imwrite(str(dest), img):
                         raise OSError(f"Could not write {dest}")
+                    records.append({"id": stem, "dataset": dataset, "split": split,
+                                    "source_path": str(src.resolve()),
+                                    "reference_path": str(ref.resolve()) if ref else "",
+                                    "label_path": str(label.resolve()) if label else "",
+                                    "input_path": str(dest.resolve()), "length": length,
+                                    "angle": angle, "noise_std": args.noise_std,
+                                    "seed": random_seed})
+                if i % 25 == 0 or i == len(selected):
+                    print(f"{dataset} {split}: {i}/{len(selected)} scenes")
+            with (out / "metadata.csv").open("w", encoding="utf-8", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=list(records[0]))
+                writer.writeheader()
+                writer.writerows(records)
+            print(f"Saved {len(records)} configurations -> {out / 'metadata.csv'}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--split", choices=("dev", "test", "both"), required=True)
+    parser.add_argument("--datasets", nargs="+", choices=DATASETS, default=list(DATASETS))
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--lengths", nargs="+", type=int, default=[11])
+    parser.add_argument("--angles", nargs="+", type=float, default=[45])
+    parser.add_argument("--noise-std", type=float, default=2.0,
+                        help="Post-blur Gaussian noise std on 0..255 intensity scale")
+    parser.add_argument("--seed", type=int, default=253)
+    parser.add_argument("--limit", type=int, default=None, help="Max source scenes per dataset")
+    parser.add_argument("--overwrite", action="store_true")
+    args = parser.parse_args()
+    if any(l < 3 or l % 2 == 0 for l in args.lengths):
+        parser.error("--lengths must be odd >=3")
+    if args.noise_std < 0 or (args.limit is not None and args.limit < 1):
