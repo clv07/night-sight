@@ -1,0 +1,46 @@
+{
+  "schema": "combined_methodwise_v2",
+  "requested_methods": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I"
+  ],
+  "executed_methods": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I"
+  ],
+  "low_light_params": {
+    "gamma_target": 0.5,
+    "gamma_range": [
+      0.35,
+      1.0
+    ],
+    "gain_cap": 3.0,
+    "max_side": 1200
+  },
+  "wiener_psf": "estimated",
+  "wiener_lambda": 0.01,
+  "fft_size": 256,
+  "angle_step": 3.0,
+  "min_length": 3,
+  "max_length": 25,
+  "mprnet_tile": 256,
+  "mprnet_overlap": 32,
+  "device": "cuda",
+  "model_file": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\MPRNet.py",
+  "checkpoint": "D:\\Courses\\ECE253\\night-sight\\third_party\\MPRNet\\Deblurring\\pretrained_models\\model_deblurring.pth",
+  "note": "MPRNet tiled inference (if tile > 0); runtime_ms for cascades sums the operation timings; stage_runtime_ms measures its final stage (includes reading any intermediate PNG)."
+}

@@ -1,0 +1,11 @@
+id,dataset,source_path,input_path,length,angle
+001,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\001.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\001.jpg,,
+002,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\002.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\002.jpg,,
+003,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\003.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\003.jpg,,
+004,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\004.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\004.jpg,,
+005,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\005.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\005.jpg,,
+006,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\006.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\006.jpg,,
+007,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\007.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\007.jpg,,
+008,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\008.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\008.jpg,,
+009,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\009.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\009.jpg,,
+010,real,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\010.jpg,D:\Courses\ECE253\night-sight\dataset\real_combined\test\input\010.jpg,,
